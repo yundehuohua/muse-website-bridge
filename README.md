@@ -5,7 +5,7 @@
 
 [中文](README.md) | [English](README.en.md)
 
-**把 Muse（Meta 个人 AI 助理）接到你的个人博客上使用** — 专为部署在**甲骨文云（Oracle Cloud VPS）**或任意 Linux VPS 上的个人博客设计，架构参考并致敬 [wechat-ilink-muse-bridge](https://github.com/gfydfhcf/wechat-ilink-muse-bridge)。
+**把 Muse（Meta 个人 AI 助理）接到你的个人博客上使用** — 专为部署在任意 Linux VPS 上的个人博客设计。
 
 - **零第三方依赖**：服务端与 Muse 客户端全部基于 **Python 3.10+ 标准库 + SQLite WAL**，甲骨文 ARM64（Ampere A1）与 AMD64 均开箱即用，常驻内存 ~25 MB。
 - **双前端开箱即用**：自带独立全页聊天端（支持 Markdown 排版与代码块一键复制、引用回复、图片/文件上传、深浅主题、后台配对码管理）+ **1 行 `<script>` 博客悬浮挂件**（Shadow DOM 样式隔离，适配 Hexo / Hugo / WordPress / Halo / Astro / Typecho / 静态 HTML，自动附带当前文章标题与路径上下文，划选文字按需勾选）。
