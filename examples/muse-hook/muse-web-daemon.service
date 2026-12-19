@@ -1,0 +1,22 @@
+[Unit]
+Description=Muse website bridge hybrid poller
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=20
+
+[Service]
+Type=simple
+Environment=MUSE_WEB_DATA_DIR=%h/muse-website-data
+Environment=MUSE_WEB_HOOK_STATE_DIR=%h/hooks/state
+Environment=MUSE_WEB_CLIENT=%h/muse-website-data/bridge.py
+WorkingDirectory=%h/muse-website-data
+ExecStart=/usr/bin/python3 ${MUSE_WEB_CLIENT} daemon
+Restart=always
+RestartSec=10
+TimeoutStopSec=90
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

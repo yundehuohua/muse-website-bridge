@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Muse Blog Chat</title>
+  <script>window.__MUSE_BASE_PATH__ = __MUSE_BASE_PATH_JSON__;</script>
+  <link rel="stylesheet" href="__MUSE_ASSET_PREFIX__/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Auth Overlay -->
+    <div id="auth-screen" class="auth-screen hidden">
+      <div class="auth-card">
+        <div class="auth-brand">
+          <div class="brand-badge">M</div>
+          <div>
+            <h1 id="auth-title">Muse Blog Chat</h1>
+            <p class="muted" id="auth-subtitle">连接你的个人 Muse 助理</p>
+          </div>
+        </div>
+
+        <div class="auth-tabs" id="auth-tabs">
+          <button type="button" class="tab-btn active" data-tab="owner">主人登录</button>
+          <button type="button" class="tab-btn hidden" id="tab-visitor-btn" data-tab="visitor">访客对话</button>
+        </div>
+
+        <form id="owner-login-form" class="auth-form">
+          <label class="field-label" for="owner-password">主人密码</label>
+          <input id="owner-password" type="password" autocomplete="current-password" placeholder="输入 VPS 上设置的 OWNER_PASSWORD" required />
+          <button type="submit" class="btn-primary">登录并连接 Muse</button>
+        </form>
+
+        <form id="visitor-login-form" class="auth-form hidden">
+          <label class="field-label" for="visitor-nickname">昵称（可选）</label>
+          <input id="visitor-nickname" type="text" maxlength="30" placeholder="比如：路过的读者" />
+          <div id="visitor-invite-wrap" class="hidden">
+            <label class="field-label" for="visitor-invite">邀请码</label>
+            <input id="visitor-invite" type="text" maxlength="64" placeholder="输入博主提供的邀请码" />
+          </div>
+          <button type="submit" class="btn-primary">进入访客对话</button>
+        </form>
+
+        <p id="auth-error" class="error-text hidden"></p>
+      </div>
+    </div>
+
+    <!-- Main Chat Layout -->
+    <div id="chat-screen" class="chat-layout hidden">
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+          <div class="brand-row">
+            <div class="brand-badge sm">M</div>
+            <div>
+              <div id="sidebar-title" class="brand-title">Muse</div>
+              <div class="status-pill" id="bridge-status-pill">
+                <span class="dot offline" id="bridge-dot"></span>
+                <span id="bridge-status-text">检查桥接中...</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" id="close-sidebar-btn" class="icon-btn mobile-only" aria-label="关闭侧栏">✕</button>
+        </div>
+
+        <div class="sidebar-actions">
+          <button type="button" id="new-session-btn" class="btn-secondary hidden">＋ 新建对话</button>
+          <label id="show-visitors-wrap" class="checkbox-row hidden">
+            <input type="checkbox" id="show-visitors-chk" />
+            <span>显示访客会话</span>
+          </label>
+        </div>
+
+        <div id="session-list" class="session-list"></div>
+
+        <div class="sidebar-footer">
+          <button type="button" id="admin-btn" class="btn-ghost hidden">⚙ 桥接设置</button>
+          <button type="button" id="theme-btn" class="btn-ghost">◑ 主题</button>
+          <button type="button" id="logout-btn" class="btn-ghost">退出</button>
+        </div>
+      </aside>
+
+      <main class="chat-main">
+        <header class="chat-header">
+          <div class="chat-header-left">
+            <button type="button" id="menu-btn" class="icon-btn mobile-only" aria-label="打开会话列表">☰</button>
+            <div>
+              <div id="active-session-title" class="chat-title">主对话</div>
+              <div id="active-session-meta" class="muted tiny"></div>
+            </div>
+          </div>
+          <div class="chat-header-right">
+            <span id="role-badge" class="role-badge">Owner</span>
+          </div>
+        </header>
+
+        <section id="messages-container" class="messages-container" aria-live="polite"></section>
+
+        <div id="typing-bar" class="typing-bar hidden">
+          <span class="typing-dots"><i></i><i></i><i></i></span>
+          <span id="typing-label">Muse 正在输入...</span>
+        </div>
+
+        <div id="composer-meta" class="composer-meta hidden">
+          <div id="quote-preview" class="chip hidden">
+            <span id="quote-preview-text"></span>
+            <button type="button" id="clear-quote-btn" class="chip-close">✕</button>
+          </div>
+          <div id="attachment-preview" class="chip hidden">
+            <span id="attachment-preview-text"></span>
+            <button type="button" id="clear-attachment-btn" class="chip-close">✕</button>
+          </div>
+        </div>
+
+        <form id="composer-form" class="composer">
+          <input type="file" id="file-input" class="hidden" />
+          <button type="button" id="attach-btn" class="icon-btn" title="上传图片或文件">📎</button>
+          <textarea id="message-input" rows="1" placeholder="给 Muse 发消息（Enter 发送，Shift+Enter 换行）..."></textarea>
+          <button type="submit" id="send-btn" class="btn-send">发送</button>
+        </form>
+      </main>
+    </div>
+
+    <!-- Owner Admin Modal -->
+    <div id="admin-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>桥接管理与博客嵌入</h2>
+          <button type="button" id="close-admin-btn" class="icon-btn">✕</button>
+        </div>
+        <div class="modal-body">
+          <section class="panel">
+            <h3>1. 桥接运行状态</h3>
+            <div id="admin-stats" class="stats-grid">加载中...</div>
+          </section>
+
+          <section class="panel">
+            <h3>2. 配对 Muse（10 分钟一次性配对码）</h3>
+            <p class="muted tiny">生成后在 Muse VM 执行配对命令，或直接把配对码发给 Muse。</p>
+            <div class="row-gap">
+              <button type="button" id="gen-pair-btn" class="btn-primary sm">生成配对码</button>
+            </div>
+            <div id="pair-output" class="code-box hidden"></div>
+          </section>
+
+          <section class="panel">
+            <h3>3. 博客悬浮挂件嵌入代码（1 行脚本）</h3>
+            <p class="muted tiny">粘贴到 Hexo / Hugo / WordPress / Halo / Astro / Typecho 模板的 &lt;/body&gt; 前即可生效：</p>
+            <pre id="embed-snippet" class="code-box"></pre>
+            <button type="button" id="copy-embed-btn" class="btn-secondary sm">复制嵌入代码</button>
+          </section>
+
+          <section class="panel">
+            <h3>4. 访客与外观设置</h3>
+            <form id="admin-settings-form" class="settings-form">
+              <label class="checkbox-row">
+                <input type="checkbox" id="set-visitor-enabled" />
+                <span>开启博客公开访客对话（需同时在 Muse 端运行 <code>bridge.py allow-visitors on</code>）</span>
+              </label>
+              <label class="field-label" for="set-invite-code">访客邀请码（留空则无需邀请码）</label>
+              <input id="set-invite-code" type="text" maxlength="64" placeholder="可选" />
+              <label class="field-label" for="set-bot-name">助理名称</label>
+              <input id="set-bot-name" type="text" maxlength="40" />
+              <label class="field-label" for="set-welcome">欢迎语</label>
+              <textarea id="set-welcome" rows="2" maxlength="400"></textarea>
+              <div class="row-gap">
+                <button type="submit" class="btn-primary sm">保存设置</button>
+                <span id="settings-saved-msg" class="muted tiny"></span>
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- Image Lightbox -->
+    <div id="lightbox" class="modal-backdrop hidden">
+      <img id="lightbox-img" alt="preview" />
+    </div>
+  </div>
+  <script src="__MUSE_ASSET_PREFIX__/app.js"></script>
+</body>
+</html>

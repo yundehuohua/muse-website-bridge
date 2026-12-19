@@ -1,0 +1,23 @@
+[Unit]
+Description=Muse Website Bridge VPS Relay Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/muse-website-bridge
+Environment=HOST=127.0.0.1
+Environment=PORT=8765
+Environment=MUSE_SERVER_DATA_DIR=/var/lib/muse-website-bridge
+# 建议将敏感环境变量放到 /etc/muse-website-bridge.env (chmod 600)
+EnvironmentFile=-/etc/muse-website-bridge.env
+ExecStart=/usr/bin/python3 -m server serve
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Syntax check Python files
+        run: |
+          python -m py_compile bridge.py daemon.py server/__init__.py server/__main__.py server/storage.py server/relay_server.py
+      - name: Syntax check Muse hook scripts
+        run: |
+          for script in examples/muse-hook/*.sh; do
+            bash -n "$script"
+          done
+      - name: Syntax check frontend JavaScript
+        run: |
+          node --check server/static/app.js
+          node --check server/static/widget.js
+      - name: Run unit & integration tests
+        run: |
+          python -m unittest discover -s tests -p "test_*.py" -v

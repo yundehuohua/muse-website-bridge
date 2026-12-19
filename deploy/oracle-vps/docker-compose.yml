@@ -1,0 +1,35 @@
+services:
+  muse-web-server:
+    build:
+      context: ../..
+      dockerfile: deploy/oracle-vps/Dockerfile
+    image: muse-website-bridge-server:latest
+    container_name: muse-web-server
+    restart: unless-stopped
+    ports:
+      # 只监听本机回环，由 Nginx 或 Caddy 反代并终止 HTTPS
+      - "127.0.0.1:8765:8765"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8765"
+      MUSE_SERVER_DATA_DIR: "/data"
+      # 首次启动初始化用的环境变量（已有数据库时重启不会覆盖后台已保存的配置与轮换后的密钥）
+      OWNER_PASSWORD: "${OWNER_PASSWORD:-}"
+      BRIDGE_TOKEN: "${BRIDGE_TOKEN:-}"
+      # 若挂在博客子路径（如 https://blog.example.com/muse），填 /muse；独立子域名留空
+      BASE_PATH: "${BASE_PATH:-}"
+      # 跨子域嵌入博客挂件时填写你的博客域名，例如 https://blog.example.com（禁止使用 *）
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-}"
+      # 仅在首次初始化数据库时生效（留空则默认关闭，后续请在网页后台修改）
+      PUBLIC_VISITOR_MODE: "${PUBLIC_VISITOR_MODE:-}"
+      VISITOR_INVITE_CODE: "${VISITOR_INVITE_CODE:-}"
+      VISITOR_ALLOW_UPLOADS: "${VISITOR_ALLOW_UPLOADS:-0}"
+      MAX_UPLOAD_MB: "${MAX_UPLOAD_MB:-20}"
+      MAX_TOTAL_MEDIA_MB: "${MAX_TOTAL_MEDIA_MB:-500}"
+    volumes:
+      # 使用 Docker 命名卷以自动继承镜像内 UID 10001 权限（如改用宿主机目录挂载，请先执行：
+      # sudo install -d -m 700 -o 10001 -g 10001 ./server-data）
+      - muse-server-data:/data
+
+volumes:
+  muse-server-data:

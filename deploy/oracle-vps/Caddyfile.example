@@ -1,0 +1,20 @@
+# 自动申请并续期 Let's Encrypt HTTPS 证书（最省心方案）
+# 注：Caddy 会自动检测 text/event-stream 并实时 flush，无需强制 flush_interval -1。
+muse.yourblog.com {
+    encode zstd gzip
+
+    reverse_proxy 127.0.0.1:8765
+}
+
+# 如果挂载在已有博客子路径（服务端同时设置 BASE_PATH=/muse）：
+# yourblog.com {
+#     redir /muse /muse/ 308
+#     @muse path /muse /muse/*
+#     handle @muse {
+#         reverse_proxy 127.0.0.1:8765
+#     }
+#     handle {
+#         root * /var/www/blog
+#         file_server
+#     }
+# }

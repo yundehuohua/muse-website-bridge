@@ -1,0 +1,91 @@
+# ==============================================================================
+# 方案 A（推荐）：独立子域名 https://muse.yourblog.com
+# ==============================================================================
+server {
+    listen 80;
+    listen [::]:80;
+    server_name muse.yourblog.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name muse.yourblog.com;
+
+    ssl_certificate     /etc/letsencrypt/live/muse.yourblog.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/muse.yourblog.com/privkey.pem;
+
+    client_max_body_size 25m;
+
+    # SSE 实时消息流：必须关闭缓冲并拉长超时
+    location = /api/web/events {
+        proxy_pass http://127.0.0.1:8765;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+
+    # Muse 长轮询端点：服务端最多 hold 30s，给足 90s 超时
+    location = /api/bridge/v1/poll {
+        proxy_pass http://127.0.0.1:8765;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_read_timeout 90s;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:8765;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+}
+
+# ==============================================================================
+# 方案 B：挂载到现有博客子路径 https://yourblog.com/muse/
+# 启动服务端时请设置环境变量：BASE_PATH=/muse
+# ==============================================================================
+# 在现有博客的 server { ... } 块内添加：
+#
+#   location = /muse {
+#       return 301 /muse/;
+#   }
+#   location = /muse/api/web/events {
+#       proxy_pass http://127.0.0.1:8765;
+#       proxy_http_version 1.1;
+#       proxy_set_header Connection "";
+#       proxy_set_header Host $host;
+#       proxy_set_header X-Real-IP $remote_addr;
+#       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+#       proxy_set_header X-Forwarded-Proto $scheme;
+#       proxy_buffering off;
+#       proxy_cache off;
+#       proxy_read_timeout 3600s;
+#   }
+#   location /muse/ {
+#       proxy_pass http://127.0.0.1:8765;
+#       proxy_http_version 1.1;
+#       proxy_set_header Host $host;
+#       proxy_set_header X-Real-IP $remote_addr;
+#       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+#       proxy_set_header X-Forwarded-Proto $scheme;
+#       proxy_buffering off;
+#       proxy_read_timeout 90s;
+#       client_max_body_size 25m;
+#   }

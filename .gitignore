@@ -1,0 +1,41 @@
+# Runtime secrets & local state (NEVER commit!)
+data/
+server-data/
+deploy/oracle-vps/server-data/
+initial-credentials.txt
+.env
+*.env
+*.db
+*.db-wal
+*.db-shm
+session.json
+owner.json
+contacts.json
+bind_state.json
+unknown_senders.json
+send_ledger.json
+send_audit.jsonl
+seen_ids.json
+quote_cache.json
+standalone-burst*.json
+muse-web-*.json
+muse-web-*.lock
+muse-web-*heartbeat*
+media/
+chatlog*.jsonl
+*.corrupt-*
+*.bak-*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
